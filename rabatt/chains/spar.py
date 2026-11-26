@@ -1,5 +1,4 @@
-"""SPAR (with EUROSPAR, INTERSPAR and Maximarkt), through the SPAR app's API.
-interspar.at turns away anything that is not a browser."""
+"""SPAR (with EUROSPAR, INTERSPAR and Maximarkt), through the SPAR app's API."""
 
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional

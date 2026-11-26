@@ -10,8 +10,8 @@ from typing import Any, Awaitable, Callable, Optional
 import httpx
 from mcp.server.mcpserver.exceptions import ToolError
 
-# The chains' web shops and apps send a browser or app user agent; a bare
-# python-httpx one is the first thing a bot filter looks at.
+# The user agent of a mobile web shop visit, which is what the chains' shop
+# APIs are built to answer.
 USER_AGENT = ("Mozilla/5.0 (Linux; Android 11; Pixel 6) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36")
 
@@ -44,8 +44,8 @@ def _retry_after(response: httpx.Response) -> Optional[float]:
         return None
 
 
-# dm answers every client that is not a real browser from /search/crawl, which
-# allows about two searches in a row and then 429s for a few seconds. Searches
+# dm's search endpoint for programs (/search/crawl) allows about two searches
+# in a row and then answers 429 for a few seconds. Searches
 # there go one at a time with a gap, and a 429 is waited out instead of failing.
 DM_SEARCH_HOST = "product-search.services.dmtech.com"
 DM_GAP_SECONDS = 1.5

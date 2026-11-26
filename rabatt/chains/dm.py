@@ -1,5 +1,5 @@
 """dm, through the services its app and web shop use. Its product search only
-lets about two non-browser requests through in a row (see rabatt.http), so
+answers about two requests in a row before it rate-limits (see rabatt.http), so
 searches are cached and kept to one call where possible; details, stock and
 stores come from hosts without that limit."""
 
@@ -12,7 +12,7 @@ from rabatt.chains import hit, page_window
 from rabatt.units import euros, parse_unit_price
 
 NAME = "dm"
-# /search sends every non-browser here anyway; going direct saves the redirect
+# where dm sends programs that call its /search, asked directly
 SEARCH = "https://product-search.services.dmtech.com/at/search/crawl"
 DETAIL = "https://products.dm.de/product/products/detail/at/dan/{dan}"
 STOCK = "https://products.dm.de/availability/api/v2/detail/AT/{dan}"

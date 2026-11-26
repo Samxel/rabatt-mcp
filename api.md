@@ -2,7 +2,7 @@
 
 Every call the server makes is a plain `GET` without a login, token or cookie.
 Each section lists what the server uses, the quirks behind its code, and what
-the chain does **not** offer (checked against its app or web shop code).
+the chain does **not** offer (checked against what its app and web shop offer).
 
 ## BILLA
 
@@ -51,7 +51,7 @@ They are page images only, and the next week's is not online before it starts.
 
 ## SPAR
 
-The SPAR app's API; `interspar.at` turns away anything that is not a browser.
+The SPAR app's API.
 
 Base: `https://api-scp.spar-ics.com/mobile/b2c/apps/spar/v1/spar-app-at/v9/public`
 
@@ -122,10 +122,10 @@ Base hosts: `product-search.services.dmtech.com`, `products.dm.de`,
 | Stock in a store | `GET https://products.dm.de/availability/api/v2/detail/AT/{dan}?pickupStoreId={storeId}` |
 | Stores | `GET https://store-data-service.services.dmtech.com/stores/bbox/{n},{w},{s},{e}?countryCodes=AT` |
 
-- Every client that is not a real browser is redirected from `/search` (and the
-  app's `/search/static`) to `/search/crawl`, whatever its headers; that path
-  lets about two searches through in a row and then answers 429 for a few
-  seconds. The other hosts have no such limit.
+- dm sends programs that call `/search` (or the app's `/search/static`) to
+  `/search/crawl`, which the server asks directly. It answers about two
+  searches in a row and then 429 for a few seconds; the other hosts have no
+  such limit.
 - Filters: the diets as `popularFacet=Vegan` and `productFeatures=vegetarisch`,
   `bio`, `glutenfrei` or `laktosefrei`; `brandName={name}`; `allCategories.id`. `price.value` exists but no value format is accepted;
   there is no promotion facet (`Angebot`, `Reduziert` give nothing).

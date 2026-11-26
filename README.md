@@ -1,49 +1,49 @@
 <h1 align="center">🇦🇹 RabATt 🇦🇹</h1>
 
-<p align="center">Ein MCP-Server, mit dem eine KI Preise und Aktionen bei <b>BILLA, SPAR, HOFER und dm</b> in Österreich vergleichen kann.</p>
+<p align="center">An MCP server that lets an AI compare prices and promotions at <b>BILLA, SPAR, HOFER and dm</b> in Austria.</p>
 
 <p align="center">
   <a href="#highlights">Highlights</a> ·
-  <a href="#einrichtung">Einrichtung</a> ·
-  <a href="#in-claude-einbinden-und-andere-mcp-clients">In Claude einbinden</a> ·
-  <a href="#selbst-starten">Starten</a> ·
+  <a href="#setup">Setup</a> ·
+  <a href="#add-it-to-claude-and-other-mcp-clients">Add to Claude</a> ·
+  <a href="#run-it-yourself">Run</a> ·
   <a href="#tools">Tools</a> ·
-  <a href="#haftungsausschluss">Haftungsausschluss</a> ·
-  <a href="#lizenz">Lizenz</a>
+  <a href="#disclaimer">Disclaimer</a> ·
+  <a href="#license">License</a>
 </p>
 
-<p align="center"><sub><a href="README.en.md">Read this in English</a></sub></p>
+<p align="center"><sub><a href="README.md">Diese Anleitung auf Deutsch</a></sub></p>
 
 ## Highlights
 
-- **Vier Händler, eine Suche**  
-  **BILLA, SPAR, HOFER und dm** auf einmal durchsuchen und sehen, **wo etwas am günstigsten ist**, auch pro Kilo oder Liter.
+- **Four chains, one search**  
+  Search **BILLA, SPAR, HOFER and dm** at once and see **where something is cheapest**, also per kilo or litre.
 
-- **Was in Aktion ist und was kommt**  
-  Die **aktuellen Aktionen**, die **Flugblätter** und die **kommenden HOFER-Aktionen** samt Preisen.
+- **What's on sale, and what's coming**  
+  The **current promotions**, the **leaflets** and **HOFER's upcoming promotions** with their prices.
 
-- **Hat meine Filiale das?**  
-  Die **nächsten Filialen** aller Händler und ob sie **ein Produkt lagernd haben**.
+- **Is it in my store?**  
+  The **nearest stores** of every chain and whether they **have a product in stock**.
 
-## Einrichtung
+## Setup
 
-Drei Wege, such dir einen aus. Bei keinem muss etwas im Hintergrund laufen:
-Der Client startet den Server, wenn er ihn braucht.
+Pick one of three ways. All of them need nothing running in the background:
+the client starts the server when it needs it.
 
-**Claude Desktop, ohne Terminal.** Lade `rabatt-mcp.mcpb` aus dem
-[neuesten Release](https://github.com/Samxel/rabatt-mcp/releases/latest) und
-doppelklicke die Datei. Claude Desktop zeigt einen Installationsdialog, fragt
-(optional) nach deiner PLZ und richtet die Abhängigkeiten selbst ein. Fertig,
-der Rest dieses Abschnitts entfällt.
+**Claude Desktop, no terminal.** Download `rabatt-mcp.mcpb` from the
+[latest release](https://github.com/Samxel/rabatt-mcp/releases/latest) and
+double-click it. Claude Desktop shows an install dialog, asks for your postcode
+(optional) and sets up the dependencies itself. Done; skip the rest of this
+section.
 
-**Mit [uv](https://docs.astral.sh/uv/), ohne Klonen.** Ein Befehl startet die
-aktuelle Version direkt von GitHub:
+**With [uv](https://docs.astral.sh/uv/), no clone.** One command runs the
+current version straight from GitHub:
 
 ```bash
 uvx --from git+https://github.com/Samxel/rabatt-mcp rabatt-mcp --stdio
 ```
 
-**Aus einem Klon.** Braucht Python 3.10+.
+**From a clone.** Requires Python 3.10+.
 
 ```bash
 git clone https://github.com/Samxel/rabatt-mcp
@@ -52,39 +52,37 @@ pip install -r requirements.txt
 python main.py --stdio
 ```
 
-`uv run main.py --stdio` geht auch ohne `pip install`: `main.py` gibt seine
-Abhängigkeiten selbst an.
+`uv run main.py --stdio` also works without the `pip install`: `main.py`
+declares its own dependencies.
 
-**Dein Zuhause.** Setz `RABATT_NEAR` auf deine PLZ oder deinen Ort (`8020`,
-`Graz`), dann nehmen die Filial- und Bestands-Tools den, wenn die KI keinen
-Ort nennt.
+**Your home.** Set `RABATT_NEAR` to your postcode or town (`8020`, `Graz`) and
+the store and stock tools use it whenever the AI doesn't name a place.
 
-## In Claude einbinden (und andere MCP-Clients)
+## Add it to Claude (and other MCP clients)
 
 ### Claude Code
 
-Ein Befehl, keine Konfigurationsdatei:
+One command, no config file:
 
 ```bash
 claude mcp add rabatt -e RABATT_NEAR=8020 -- uvx --from git+https://github.com/Samxel/rabatt-mcp rabatt-mcp --stdio
 ```
 
-Aus einem Klon zeigst du stattdessen auf `main.py`:
+From a clone, point it at `main.py` instead:
 
 ```bash
-claude mcp add rabatt -- python /pfad/zu/rabatt-mcp/main.py --stdio
+claude mcp add rabatt -- python /path/to/rabatt-mcp/main.py --stdio
 ```
 
-Mit `--scope user` ist er in jedem Projekt verfügbar statt nur im aktuellen.
-`claude mcp list` zeigt, ob die Verbindung steht, `claude mcp remove rabatt`
-nimmt ihn wieder raus.
+Add `--scope user` to have it in every project instead of only the current one.
+`claude mcp list` shows whether the connection came up, `claude mcp remove
+rabatt` takes it out again.
 
 ### Claude Desktop
 
-Am einfachsten geht es mit der `.mcpb` aus der [Einrichtung](#einrichtung).
-Ohne sie öffnest du **Einstellungen > Entwickler > Konfiguration bearbeiten**,
-trägst den `rabatt`-Eintrag in `claude_desktop_config.json` ein und startest
-Claude Desktop neu:
+The `.mcpb` from [Setup](#setup) is the easiest way. Without it, open
+**Settings > Developer > Edit Config**, add the `rabatt` entry to
+`claude_desktop_config.json` and restart Claude Desktop:
 
 ```json
 {
@@ -98,34 +96,32 @@ Claude Desktop neu:
 }
 ```
 
-Aus einem Klon nimmst du `"command": "python"` und `"args":
-["C:\\pfad\\zu\\rabatt-mcp\\main.py", "--stdio"]` (der volle Pfad zu
-`main.py`, unter macOS/Linux mit normalen Schrägstrichen).
+From a clone, use `"command": "python"` and `"args":
+["C:\\path\\to\\rabatt-mcp\\main.py", "--stdio"]` (the full path to
+`main.py`, forward slashes on macOS/Linux).
 
-Eigene Connectoren (**Einstellungen > Connectoren**) verbinden sich aus der
-Cloud von Anthropic und erreichen daher keinen Server, der nur auf deinem
-Rechner läuft. Für claude.ai und die Mobil-Apps musst du den HTTP-Server (siehe
-[Selbst starten](#selbst-starten)) über cloudflared, ngrok oder einen Rechner
-mit öffentlichem Hostnamen erreichbar machen und diese HTTPS-URL unter
-**Einstellungen > Connectoren > Eigenen Connector hinzufügen** eintragen. Dann
-kann aber jeder den Server nutzen, der die URL findet, also schalte eine
-Authentifizierung davor.
+Custom connectors (**Settings > Connectors**) connect from Anthropic's cloud,
+so they cannot reach a server running only on your own machine. To use the
+tools in claude.ai and the mobile apps, expose the HTTP server (see [Run it
+yourself](#run-it-yourself)) through cloudflared, ngrok or a box with a public
+hostname, and add that HTTPS URL under **Settings > Connectors > Add custom
+connector**. Anyone who finds the URL can use the server too, though, so put
+authentication in front of it.
 
-Alle Tools sind als nur lesend markiert, Clients, die das beachten, fragen
-also nicht vor jedem Aufruf. In Claude Desktop kannst du außerdem unter
-**Einstellungen > Connectoren > rabatt** das Dropdown rechts bei den Tools auf
-**Immer erlauben** stellen.
+Every tool is marked read-only, so clients that honour that hint won't ask
+before each call. In Claude Desktop you can also open **Settings > Connectors >
+rabatt** and set the tools' dropdown on the right to **Always allow**.
 
-### Cursor, Codex, VS Code und andere Clients mit JSON-Konfiguration
+### Cursor, Codex, VS Code and other JSON-config clients
 
-Derselbe Eintrag wie bei Claude Desktop, in der MCP-Konfiguration des Clients.
-Clients, die sich mit einer URL verbinden, nehmen stattdessen `"type": "http"`
-und `"url": "http://127.0.0.1:8000/mcp"`, mit dem Server wie unten gestartet.
+The same entry as for Claude Desktop, in the client's MCP config. Clients that
+connect to a URL instead take `"type": "http"` and `"url":
+"http://127.0.0.1:8000/mcp"`, with the server started as below.
 
-## Selbst starten
+## Run it yourself
 
-Ohne `--stdio` startet der Server über streamable HTTP und zeigt, wo er
-lauscht:
+Without `--stdio`, the server starts over streamable HTTP and prints where it's
+listening:
 
 ```bash
 python main.py
@@ -135,118 +131,109 @@ python main.py
 Starting rabatt-mcp server on http://127.0.0.1:8000/mcp
 ```
 
-Richte deinen Client auf diese URL, z. B. `claude mcp add --transport http
-rabatt http://127.0.0.1:8000/mcp`. Host, Port und Pfad stehen oben in
-`rabatt/server.py`. Mit pip oder uv installiert, machen der Befehl
-`rabatt-mcp` und `python -m rabatt` dasselbe wie `python main.py`.
+Point your client at that URL, e.g. `claude mcp add --transport http rabatt
+http://127.0.0.1:8000/mcp`. Host, port and path live at the top of
+`rabatt/server.py`. Installed with pip or uv, the `rabatt-mcp` command and
+`python -m rabatt` do the same as `python main.py`.
 
 ## Tools
 
-Die Händler heißen `billa`, `spar`, `hofer` und `dm`. Tools mit `chains`
-fragen alle vier, wenn der Parameter fehlt. Die `id` eines Treffers gehört zu
-seinem Händler und ist das, was `get_product` und `check_availability` nehmen.
-`price` und `was_price` sind in EUR, `unit_price` gilt pro 1 `kg`, `l` oder
-`stk` (Stück). Ergebnisse kommen als kompaktes JSON, Felder ohne Wert fallen
-weg.
+Every chain is named `billa`, `spar`, `hofer` or `dm`; tools that take
+`chains` ask all four when it is left out. A hit's `id` belongs to its chain
+and is what `get_product` and `check_availability` take. `price` and
+`was_price` are in EUR, `unit_price` is per 1 `kg`, `l` or `stk` (piece).
+Results come as compact JSON, and fields without a value are left out.
 
 <details>
-<summary><code>search_products(query, ...)</code>: alle Händler auf einmal durchsuchen</summary>
+<summary><code>search_products(query, ...)</code>: search every chain at once</summary>
 
-Durchsucht alle vier Händler (oder `chains`) parallel und liefert pro Händler
-einen Eintrag mit `total` und `hits` (`rows` standardmäßig 5, höchstens 20 pro
-Händler). Filter: `diet` (`vegan`, `vegetarian`, `organic`, `gluten_free`,
-`lactose_free`), `on_sale` und `max_price`. `sort` nimmt `""` (Relevanz),
-`"price"` oder `"unit_price"`, Letzteres zum Vergleichen von Packungsgrößen
-über Händler hinweg.
+Searches all four chains (or `chains`) in parallel and returns one entry per
+chain with its `total` and `hits` (`rows` 5 by default, up to 20 per chain).
+Filters: `diet` (`vegan`, `vegetarian`, `organic`, `gluten_free`,
+`lactose_free`), `on_sale` and `max_price`. `sort` takes `""` (relevance),
+`"price"` or `"unit_price"`, the one to compare pack sizes across chains.
 
-Ein Händler ohne den passenden Filter fällt mit einer `note` weg, statt
-ungefiltert zu antworten. Wo ein Händler selbst nicht sortieren oder den Preis
-begrenzen kann, macht das der Server auf dessen 30 relevantesten Treffern und
-sagt das in der `note`. Fällt ein Händler aus (Timeout, Rate-Limit), bleiben
-die Antworten der anderen stehen.
+A chain that has no such filter is left out with a `note` instead of answering
+unfiltered. Where a chain can't sort or cap the price itself, the server does
+it on that chain's 30 most relevant hits and says so in the `note`. One chain
+failing (a timeout, a rate limit) leaves the others' answers standing.
 
 </details>
 
 <details>
-<summary><code>browse_category(chain, category, ...)</code>: die Produkte einer Kategorie auflisten</summary>
+<summary><code>browse_category(chain, category, ...)</code>: list the products of one category</summary>
 
-Die Produkte einer Kategorie bei einem Händler, per Code aus
-`list_categories`, mit denselben Filtern und Sortierungen wie
-`search_products` (`rows` standardmäßig 10, höchstens 20). Der Kategoriepfad
-steht einmal oben im Ergebnis.
-
-</details>
-
-<details>
-<summary><code>list_categories(query, chain)</code>: Kategorie-Codes nach Namen suchen</summary>
-
-Durchsucht die mitgelieferten Kategoriebäume aller vier Händler (oder eines)
-nach einem deutschen Namen irgendwo im Pfad („milch“ findet „Kühlwaren /
-Milch“) und liefert jeweils `{chain, code, path}`. Antwortet offline.
+The products of one category at one chain, by its code from
+`list_categories`, with the same filters and sorting as `search_products`
+(`rows` 10 by default, up to 20). The category's path is named once at the top.
 
 </details>
 
 <details>
-<summary><code>get_product(chain, product_id)</code>: ein Produkt im Detail</summary>
+<summary><code>list_categories(query, chain)</code>: look up category codes by name</summary>
 
-Preis und Grundpreis, Beschreibung, Zutaten, Allergene, Herkunft, Nährwerte
-pro 100 g oder ml (BILLA, SPAR), Lagerhinweis, Kategorie mit Code, ein Bild
-und bei BILLA und dm die Produktseite als `url`. dm ergänzt die GTIN und den
-Hinweis „nicht erhöht seit“, HOFER sagt, ob es Filialbestand für das Produkt
-führt.
+Searches the shipped category trees of all four chains (or one) for a German
+name anywhere in the path ("milch" finds "Kühlwaren / Milch") and returns
+`{chain, code, path}` for each. Answers offline.
 
 </details>
 
 <details>
-<summary><code>get_promotions(upcoming=False, leaflets=False, ...)</code>: was in Aktion ist und was kommt</summary>
+<summary><code>get_product(chain, product_id)</code>: one product in full</summary>
 
-Ohne Argumente: die aktuellen Aktionen von BILLA und SPAR und die von HOFER,
-nach Starttag gruppiert, jeder Tag mit seinen `themes` und `total`. Mit
-`upcoming=True`: die HOFER-Aktionen der nächsten Tage mit Preisen und
-`available_from`. `leaflets=True` liefert stattdessen die
-BILLA- und SPAR-Flugblätter für das Bundesland von `near`, mit Gültigkeit und
-Link. dm hat keine Aktionen. `rows` (standardmäßig 10, höchstens 20) zählt
-pro Händler, bei HOFER pro Tag.
+Price and unit price, description, ingredients, allergens, origin, nutrition
+per 100 g or ml (BILLA, SPAR), storage, category with its code, a picture and,
+for BILLA and dm, the product page `url`. dm adds the GTIN and its "price not
+raised since" note; HOFER says whether it keeps store stock for the product.
 
 </details>
 
 <details>
-<summary><code>find_stores(near, chains, limit=3)</code>: die nächsten Filialen pro Händler</summary>
+<summary><code>get_promotions(upcoming=False, leaflets=False, ...)</code>: what's on sale, and what's coming</summary>
 
-Die Filialen, die einer österreichischen PLZ oder einem Ort (oder
-`RABATT_NEAR`) am nächsten sind, pro Händler, mit `id`, Adresse, Entfernung
-in `km` und den heutigen Öffnungszeiten.
+Without arguments: the current promotions of BILLA and SPAR, and HOFER's
+grouped by the day they started, each day with its `themes` and `total`. With
+`upcoming=True`: HOFER's promotions of the coming days, with prices and
+`available_from`. `leaflets=True` returns the BILLA and SPAR leaflets for
+the province of `near` instead, with their validity and a link. dm runs no
+promotions. `rows` (10 by default, up to 20) counts per chain, and per day at
+HOFER.
 
 </details>
 
 <details>
-<summary><code>check_availability(chain, product_id, near=None, store_id=None)</code>: ist es in der Nähe lagernd?</summary>
+<summary><code>find_stores(near, chains, limit=3)</code>: the nearest stores per chain</summary>
 
-Prüft die nächsten `limit` Filialen (standardmäßig 5, höchstens 10) oder eine
-`store_id` aus `find_stores`. `stock` ist `"in stock"`, `"low"`, `"out of
-stock"` oder `"no data"`, dm ergänzt die Stückzahl in `pieces`. SPAR weiß nur,
-ob eine Filiale ein Produkt führt, und HOFER hat Bestandsdaten nur für
-Aktionsware (und sagt das bei allem anderen).
+The stores closest to an Austrian postcode or town (or `RABATT_NEAR`), per
+chain, with `id`, address, distance in `km` and today's opening hours.
 
 </details>
 
-## Haftungsausschluss
+<details>
+<summary><code>check_availability(chain, product_id, near=None, store_id=None)</code>: is it in stock nearby?</summary>
 
-Dies ist ein unabhängiges, inoffizielles Projekt ohne Verbindung zu BILLA,
-REWE International, SPAR, HOFER, ALDI SÜD oder dm, und es wird von ihnen
-weder unterstützt noch empfohlen. Alle Namen und Marken gehören ihren
-jeweiligen Inhabern.
+Checks the nearest `limit` stores (5 by default, up to 10), or one `store_id`
+from `find_stores`. `stock` is `"in stock"`, `"low"`, `"out of stock"` or `"no
+data"`; dm adds the number of `pieces`. SPAR only knows whether a store lists a
+product, and HOFER keeps stock data for its promotion items only (it says so
+for anything else).
 
-Es wird nur zu Lern- und Forschungszwecken veröffentlicht. Es nutzt
-inoffizielle Schnittstellen der Apps und Webshops der Händler, die sich
-jederzeit ändern oder wegfallen können. Die Preise sind die
-bundesweiten der Händler und können in einer einzelnen Filiale abweichen. Du
-bist selbst dafür verantwortlich, wie du es nutzt: Halte dich an die
-Nutzungsbedingungen der Händler und geltendes Recht, und überlaste ihre Server
-nicht.
+</details>
 
-## Lizenz
+## Disclaimer
 
-[`MIT LICENSE`](LICENSE). Bereitgestellt ohne jede Gewähr.
+This is an independent, unofficial project and is not affiliated with, endorsed
+by, or connected to BILLA, REWE International, SPAR, HOFER, ALDI SÜD or dm.
+All names and trademarks belong to their respective owners.
 
-<p align="center"><sub><a href="README.en.md">Read this in English</a></sub></p>
+It's published for educational and research purposes only. It uses
+unofficial interfaces of the chains' apps and web shops, which may change or
+disappear at any time. Prices are the chains' national ones and can differ in a
+single store. You are responsible for how you use it: respect the chains'
+Terms of Service and applicable law, and don't hammer their servers.
+
+## License
+
+[`MIT LICENSE`](LICENSE). Provided "as is", without warranty.
+
+<p align="center"><sub><a href="README.md">Diese Anleitung auf Deutsch</a></sub></p>
