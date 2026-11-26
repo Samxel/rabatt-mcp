@@ -4,6 +4,7 @@ import functools
 import inspect
 import json
 import logging
+import re
 from datetime import date
 from typing import Literal, Optional
 
@@ -33,6 +34,7 @@ chains' national prices; a single store can differ.
 Which tool to use:
 - a product by name, or the cheapest of something: search_products. It asks \
 every chain at once; chains narrows it.
+- what a whole shopping list costs at each chain: compare_basket.
 - a product type at one chain: list_categories, then browse_category.
 - what is on sale now, or HOFER's promotions of the coming days: get_promotions.
 - more on one hit: get_product. Whether a store near the user has it: \
@@ -151,7 +153,7 @@ def _cap(value: int, name: str, top: int = MAX_ROWS) -> int:
     return min(value, top)
 
 
-def _relevant(hits: list[dict], query: Optional[str]) -> list[dict]:
+def _relevant(hits: list[dict], query: Optional[str], strict: bool = False) -> list[dict]:
     """The hits that name a query word (its first five letters, so "nudeln"
     keeps "Reisnudeln"). Re-sorting by price lifts whatever is cheapest in a
     chain's loosely matched results, like rice under "nudeln" or tea under
@@ -160,7 +162,7 @@ def _relevant(hits: list[dict], query: Optional[str]) -> list[dict]:
     if not stems:
         return hits
     kept = [h for h in hits if any(s in categories.fold(f"{h.get('name')} {h.get('brand')}") for s in stems)]
-    return kept or hits
+    return kept if strict else (kept or hits)
 
 
 def _paging(total: Optional[int], offset: int, returned: int, rows: int) -> dict:
@@ -333,6 +335,184 @@ async def get_product(chain: Chain, product_id: str) -> dict:
         product_id: A hit's ``id`` from the same chain.
     """
     return await MODULES[chain].product(product_id)
+
+
+# A basket asks every chain once per item, one item after the other (SPAR and
+# dm hold back bursts), so it is kept to a weekly shop's size.
+MAX_BASKET = 15
+# the cheapest of a chain's few most relevant matches stands in for an item
+BASKET_CANDIDATES = 3
+# dm sells drugstore goods; for food it answers with look-alikes (a chocolate
+# bar for "vollmilch"), so a basket asks it only when named
+BASKET_CHAINS = ("billa", "spar", "hofer")
+_QUANTITY = re.compile(r"^\s*(\d+)\s*[x×]\s*(.+)$", re.IGNORECASE)
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+def _basket_item(text: str) -> tuple[int, str]:
+    """"2x butter" -> (2, "butter"); "butter" -> (1, "butter")."""
+    match = _QUANTITY.match(text)
+    return (int(match[1]), match[2].strip()) if match else (1, text.strip())
+
+
+def _singular(word: str) -> str:
+    """A rough German singular, so "bananen" and "banane" meet."""
+    for ending in ("en", "n", "e", "s"):
+        if len(word) > 4 and word.endswith(ending):
+            return word[:-len(ending)]
+    return word
+
+
+_SIZE = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:kg|g|l|ml|cl|stk|stück)\b", re.IGNORECASE)
+
+
+def _words(text: str) -> list[str]:
+    # "Butter-Topfengolatsche" is one compound whose head is the pastry, so a
+    # hyphenated name is read as one word rather than as "butter" and more
+    return _WORD.findall(categories.fold(text).replace("-", ""))
+
+
+# words in a name that say how it is sold or kept, not what it is, so they
+# neither make a product less of a match nor favour a brand that leaves them out
+_PACKING = {"per", "pro", "je", "kg", "g", "l", "ml", "cl", "stk", "stuck", "packung", "pkg", "lose", "ca",
+            "aus", "von", "mit", "und", "der", "die", "das", "fur", "m", "s", "xl", "grosse",
+            "bio", "frisch", "frische", "langer", "haltbar", "haltbare", "fett", "bodenhaltung",
+            "freilandhaltung", "freiland", "osterreichische", "osterreich", "standard", "klassisch"}
+
+
+def _rank(hit: dict, query: str) -> Optional[tuple[int, int]]:
+    """How well a product's name says it is the item, lower is better, or None
+    if it does not name it. First whole words (0) before compound tails (1,
+    "butter" in "Teebutter"); a word that is missing or only starts a compound
+    ("Bananenchips") rules it out. Then how many other words the name has
+    besides the brand and packing words ("Bananen per kg" before "Pudding
+    Bananen")."""
+    brand = set(_words(hit.get("brand") or ""))
+    tokens = [t for t in _words(hit.get("name") or "") if not t[0].isdigit()]
+    words = [w for w in _words(query) if len(w) > 2 and not w[0].isdigit()]
+    tail, used = 0, set()
+    for w in words:
+        whole = [t for t in tokens + sorted(brand) if _singular(t) == _singular(w)]
+        if whole:
+            used.update(whole)
+            continue
+        ends = [t for t in tokens if t.endswith(w)]
+        if not ends:
+            return None
+        tail = 1
+        used.update(ends)
+    return tail, len([t for t in tokens if t not in used and t not in brand and t not in _PACKING])
+
+
+def _names_item(hit: dict, query: str) -> bool:
+    return _rank(hit, query) is not None
+
+
+async def _candidates(chain: str, query: str) -> list[dict]:
+    """A chain's priced hits that name the item, whole-word matches first and
+    otherwise in the chain's order of relevance. A query with a size ("1l")
+    that finds nothing is tried once more without it."""
+    for q in dict.fromkeys((query, _SIZE.sub("", query).strip())):
+        if not q:
+            continue
+        _, hits = await MODULES[chain].search(q, offset=0, size=12)
+        ranked = [{**h, "_rank": r} for h in hits if h.get("price") is not None
+                  for r in [_rank(h, query)] if r is not None]
+        if ranked:
+            return sorted(ranked, key=lambda h: h["_rank"])
+    return []
+
+
+def _pick(candidates: list[dict], unit: Optional[str]) -> tuple[Optional[dict], list[dict]]:
+    """The candidate that names the item best. Whole words come before
+    compound tails; within that, products sold by `unit` before those without
+    a unit price (which says nothing against it), and one in another unit
+    never counts; then the fewest other words, and only then the price, so a
+    cheaper banana pudding does not stand in for bananas. The next candidates
+    come along as alternatives in case the pick is wrong."""
+    for tail in sorted({h["_rank"][0] for h in candidates}):
+        level = [h for h in candidates if h["_rank"][0] == tail]
+        same = ([h for h in level if h.get("unit") == unit] or [h for h in level if h.get("unit") is None]
+                if unit else level)
+        if not same:
+            continue
+        same = sorted(same, key=lambda h: h["_rank"])
+        best = [h for h in same[:BASKET_CANDIDATES] if h["_rank"] == same[0]["_rank"]]
+        pick = min(best, key=lambda h: h["price"])
+        return pick, [h for h in same if h is not pick][:2]
+    return None, []
+
+
+@_tool
+async def compare_basket(items: list[str], *, chains: Optional[list[Chain]] = None) -> dict:
+    """What a shopping list costs at each chain. Give one product per item,
+    as specific as a search ("vollmilch 1l", "barilla spaghetti"), with an
+    optional quantity ("2x butter"). For each chain and item it takes the
+    product whose name matches the item best, sold by the same unit (l, kg,
+    piece) as at most chains, and the cheapest of equally good matches. Each
+    pick lists up to two ``others``: if the pick is not what was meant (a
+    banana pudding for bananas), say so and use one of those instead.
+
+    Returns per chain ``{total, found, missing, items}``, ``cheapest``: the
+    chain with the lowest total among those that found every item, and
+    ``cheapest_mix``: each item at whichever chain sells it cheapest.
+
+    Args:
+        items: The shopping list, at most 15 items.
+        chains: Default BILLA, SPAR and HOFER; add dm for drugstore goods,
+            it has no food.
+    """
+    if not items:
+        raise ToolError("Pass at least one item.")
+    if len(items) > MAX_BASKET:
+        raise ToolError(f"At most {MAX_BASKET} items per basket (got {len(items)}).")
+    wanted = [_basket_item(i) for i in items if i.strip()]
+    names = _chains(chains or list(BASKET_CHAINS))
+
+    async def gather(chain):
+        # one item after the other: SPAR and dm hold back bursts
+        return [await _candidates(chain, query) for _, query in wanted]
+    found = dict(zip(names, await asyncio.gather(*(_guarded(c, gather(c)) for c in names))))
+
+    # what an item is sold by (l, kg, stk) is what most chains' best match is
+    # sold by, so a chocolate bar in kg does not stand in for milk in litres
+    units = []
+    for i in range(len(wanted)):
+        tops = [f[i][0].get("unit") for f in found.values() if isinstance(f, list) and f[i] and f[i][0].get("unit")]
+        units.append(max(dict.fromkeys(tops), key=tops.count) if tops else None)
+
+    answers: dict = {}
+    for chain, candidates in found.items():
+        if isinstance(candidates, dict):  # the chain failed
+            answers[chain] = candidates
+            continue
+        picks, missing, total = [], [], 0.0
+        for (quantity, query), options, unit in zip(wanted, candidates, units):
+            hit, others = _pick(options, unit)
+            if hit is None:
+                missing.append(query)
+                continue
+            total += quantity * hit["price"]
+            picks.append({"item": query, "quantity": quantity if quantity > 1 else None,
+                          **{k: hit.get(k) for k in ("id", "name", "size", "price", "on_sale")},
+                          "others": [{k: o.get(k) for k in ("id", "name", "size", "price")} for o in others]
+                          or None})
+        answers[chain] = {"total": round(total, 2), "found": len(picks), "missing": missing or None,
+                          "items": picks}
+    complete = {c: a["total"] for c, a in answers.items() if "items" in a and not a["missing"]}
+    mix, mix_total = [], 0.0
+    for quantity, query in wanted:
+        offers = [(c, p) for c, a in answers.items() for p in a.get("items") or [] if p["item"] == query]
+        if offers:
+            chain, pick = min(offers, key=lambda cp: cp[1]["price"])
+            mix_total += quantity * pick["price"]
+            mix.append({"item": query, "chain": chain, "name": pick["name"], "price": pick["price"]})
+    return {
+        "chains": answers,
+        "cheapest": min(complete, key=complete.get) if complete else None,
+        "note": None if complete else "no chain found every item; compare the totals with their missing items",
+        "cheapest_mix": {"total": round(mix_total, 2), "items": mix} if mix else None,
+    }
 
 
 def _today(store: dict) -> Optional[str]:

@@ -31,6 +31,7 @@
     { "name": "browse_category", "description": "The products of one category at one chain" },
     { "name": "list_categories", "description": "Category codes by name" },
     { "name": "get_product", "description": "One product in full" },
+    { "name": "compare_basket", "description": "What a shopping list costs at each chain" },
     { "name": "get_promotions", "description": "Current promotions, HOFER's coming ones and the leaflets" },
     { "name": "find_stores", "description": "The nearest stores per chain" },
     { "name": "check_availability", "description": "Whether stores near you have a product" }
