@@ -66,7 +66,26 @@ async def test_unit_price_sort_is_done_here_on_a_pool(api, call):
     all_chains(api, spar=lambda url, params: pool if url.endswith("/1") else spar_search(total=900))
     result = await call("search_products", query="milch", chains=["spar"], sort="unit_price", rows=2)
     assert [h["id"] for h in result["spar"]["hits"]] == ["b", "c"]
-    assert "total" not in result["spar"] and "60 most relevant of 900" in result["spar"]["note"]
+    assert result["spar"]["total"] == 900 and "60 most relevant of 900" in result["spar"]["note"]
+
+
+async def test_a_sort_done_here_still_reports_the_total(api, call):
+    # all of SPAR's hits fit in the pool, so what is left of them is the total
+    all_chains(api, spar=spar_search(spar_item(pid="a", cents=300), spar_item(pid="b", cents=100), total=2))
+    result = await call("search_products", query="milch", chains=["spar"], sort="price", rows=1)
+    assert result["spar"]["total"] == 2 and [h["id"] for h in result["spar"]["hits"]] == ["b"]
+
+
+@pytest.mark.parametrize("query, path", [
+    ("1/2 liter milch", "/products/search/1%202%20liter%20milch"),
+    ("50% kakao", "/products/search/50%25%20kakao"),
+    ("milch?", "/products/search/milch%3F"),
+])
+async def test_a_billa_search_term_is_safe_in_the_path(api, call, query, path):
+    all_chains(api)
+    await call("search_products", query=query, chains=["billa"])
+    [url] = [url for url, _ in api.calls if "shop.billa.at" in url]
+    assert url.endswith(path)
 
 
 async def test_price_cap_goes_to_billa_and_is_applied_here_elsewhere(api, call):

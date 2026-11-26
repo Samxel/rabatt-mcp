@@ -56,3 +56,16 @@ async def test_leaflets_follow_the_province(api, call):
     # Austrian days, not UTC ones; the years-long party-service folder is no leaflet
     assert result["spar"] == [{"chain": "SPAR", "title": "Flugblatt", "valid_from": str(start + timedelta(days=1)),
                                "valid_to": str(end), "url": "https://x/1"}]
+
+
+async def test_hofer_promotions_page_on_with_offset(api, call):
+    api.on("promotion-tree", tree())
+    api.on("product-search", hofer_search(hofer_item(), total=26))
+    await call("get_promotions", chains=["hofer"], rows=5, offset=5)
+    assert {params["offset"] for params in api.sent("product-search")} == {5}
+
+
+async def test_east_tyrol_gets_the_tyrol_leaflets():
+    from rabatt.chains import billa
+    assert (billa.region("9900"), billa.region("9020"), billa.region("6020"), billa.region("6850")) == (
+        "tirol", "kaernten", "tirol", "vorarlberg")

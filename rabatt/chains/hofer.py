@@ -138,5 +138,5 @@ async def promotion(key: str, *, rows: int, offset: int = 0) -> tuple[Optional[i
     return await search(None, promotion=key, offset=offset, size=rows)
 
 
-async def promotions(keys: list[str], rows: int) -> list[tuple[Optional[int], list[dict]]]:
-    return list(await asyncio.gather(*(promotion(k, rows=rows) for k in keys)))
+async def promotions(keys: list[str], rows: int, offset: int = 0) -> list[tuple[Optional[int], list[dict]]]:
+    return list(await asyncio.gather(*(promotion(k, rows=rows, offset=offset) for k in keys)))

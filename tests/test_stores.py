@@ -62,6 +62,13 @@ async def test_dm_reports_pieces(api, call):
     assert api.sent("availability")[0] == {"pickupStoreId": "A066"}
 
 
+async def test_an_unknown_hofer_store_id_says_so(api, call):
+    from conftest import ToolFailed
+    api.on("service-point-product-availability", {"data": []})
+    with pytest.raises(ToolFailed, match="No HOFER store 'X1' near"):
+        await call("check_availability", chain="hofer", product_id="100778", near=GRAZ, store_id="X1")
+
+
 async def test_hofer_without_stock_data_says_why(api, call):
     api.on("service-point-product-availability", None)
     result = await call("check_availability", chain="hofer", product_id="100778", near=GRAZ)

@@ -16,7 +16,9 @@ from rabatt import categories, http, places
 from rabatt.chains import CHAINS, LABEL, Chain, Diet, billa, by_unit_price, dm, hofer, matches_price, spar
 
 HOST = "127.0.0.1"
-PORT = 8000
+# geizhals-mcp serves on 8000, willhaben-mcp on 8010 and kleinanzeigen-mcp on 8020,
+# so all four can run side by side
+PORT = 8030
 MCP_PATH = "/mcp"
 
 MODULES = {"billa": billa, "spar": spar, "hofer": hofer, "dm": dm}
@@ -200,14 +202,19 @@ async def _list(chain: str, query: Optional[str], *, category: Optional[str] = N
     elif sort == "price":
         pool = sorted(pool, key=lambda h: (h.get("price") is None, h.get("price") or 0))
     result: dict = {"hits": pool[offset:offset + rows]}
+    notes = []
     if (total or 0) > CLIENT_SIDE_POOL:
+        result["total"] = total
         done = " and ".join(w for w, on in (("price cap", local_price), ("sort", local_sort)) if on)
-        result["note"] = (f"{done} done here on the {CLIENT_SIDE_POOL} most relevant of {total} hits, so not "
-                          f"necessarily the overall cheapest; a narrower query or category gets closer")
-    elif local_price:
+        notes.append(f"{done} done here on the {CLIENT_SIDE_POOL} most relevant of {total} hits, so not "
+                     f"necessarily the overall cheapest; a narrower query or category gets closer")
+    else:
+        # the whole result set was in the pool, so what is left of it is the total
         result["total"] = len(pool)
-    if offset >= len(pool) and pool:
-        result["note"] = f"only the {CLIENT_SIDE_POOL} most relevant hits can be sorted or capped here"
+    if offset >= len(pool):
+        notes.append(f"only the {CLIENT_SIDE_POOL} most relevant hits can be sorted or capped here")
+    if notes:
+        result["note"] = "; ".join(notes)
     return result
 
 
@@ -369,7 +376,8 @@ async def find_stores(near: Optional[str] = None, *, chains: Optional[list[Chain
 async def check_availability(chain: Chain, product_id: str, *, near: Optional[str] = None,
                              store_id: Optional[str] = None, limit: int = 5) -> dict:
     """Whether stores near a place (or one store) have a product: ``stock``
-    is "in stock", "low", "out of stock" or "no data"; dm adds ``pieces``.
+    is "in stock", "low", "out of stock" or "no data" (HOFER's red light is
+    "low or out of stock"); dm adds ``pieces``.
 
     BILLA, dm and HOFER give stock levels; SPAR only says whether a store
     "listed" the product. HOFER keeps stock data for promotion items only.
@@ -390,6 +398,9 @@ async def check_availability(chain: Chain, product_id: str, *, near: Optional[st
             return {"note": "HOFER keeps stock data for promotion items only, not for this product."}
         if store_id:
             stores = [s for s in stores if s["id"] == store_id]
+            if not stores:
+                raise ToolError(f"No HOFER store '{store_id}' near {plz} {town}; take one from find_stores "
+                                f"and pass its postcode as near.")
         stores = sorted(stores, key=lambda s: places.km(lat, lng, s["lat"], s["lng"])
                         if s.get("lat") is not None else 1e9)[:limit]
         return {"stores": [_out(s, lat, lng) for s in stores]}
@@ -416,7 +427,7 @@ async def get_promotions(
     upcoming: bool = False,
     leaflets: bool = False,
     near: Optional[str] = None,
-    rows: int = 10,
+    rows: int = 5,
     offset: int = 0,
 ) -> dict:
     """What is on sale. Without ``upcoming``: the current promotions of
@@ -433,7 +444,7 @@ async def get_promotions(
         leaflets: Return links to the BILLA and SPAR leaflets of the
             province of ``near`` instead of products.
         near: Postcode or town, for the leaflets' province.
-        rows: Products per chain (per day at HOFER), at most 20. Default 10.
+        rows: Products per chain (per day at HOFER), at most 20. Default 5.
         offset: Paging offset. Default 0.
     """
     rows = _cap(rows, "rows")
@@ -454,7 +465,7 @@ async def get_promotions(
 
     async def hofer_weeks():
         weeks = [w for w in await hofer.promotion_weeks() if (w["date"] > today) == upcoming]
-        found = await hofer.promotions([w["key"] for w in weeks], rows=rows)
+        found = await hofer.promotions([w["key"] for w in weeks], rows=rows, offset=offset)
         # every hit of a day starts on that day, so available_from would only repeat it
         return [{"date": w["date"], "themes": w["themes"], "total": total,
                  "hits": [{k: v for k, v in h.items() if k != "available_from"} for h in hits]}
