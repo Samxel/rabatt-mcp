@@ -1,0 +1,8 @@
+.venv
+__pycache__/
+*.pyc
+.idea
+.pytest_cache/
+coverage.json
+dist/
+*.mcpb
