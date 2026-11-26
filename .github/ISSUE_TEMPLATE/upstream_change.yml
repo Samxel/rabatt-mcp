@@ -1,0 +1,53 @@
+name: A chain changed something
+description: A filter, id or endpoint stopped working because BILLA, SPAR, HOFER or dm changed their API
+labels: ["upstream-change", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Use this when the code is fine but a chain changed its API: a filter
+        that no longer filters, missing categories, a changed response shape,
+        a new rate limit, and so on.
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What stopped working?
+      placeholder: browse_category(chain="spar", category="obst") returns 0 hits, ...
+    validations:
+      required: true
+  - type: dropdown
+    id: chain
+    attributes:
+      label: Chain
+      options:
+        - BILLA
+        - SPAR
+        - HOFER
+        - dm
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of change?
+      options:
+        - Filter or sort ignored or rejected
+        - Category changed or missing
+        - Response format changed
+        - Endpoint moved or removed
+        - Rate limit or block
+        - Other or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Request/response or ids that show the change. Rendered as code.
+      render: shell
+  - type: checkboxes
+    id: recrawl
+    attributes:
+      label: Data
+      options:
+        - label: This probably needs the bundled data (rabatt/data/) to be rebuilt with scripts/update_data.py

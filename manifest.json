@@ -1,0 +1,44 @@
+{
+  "manifest_version": "0.4",
+  "name": "rabatt-mcp",
+  "display_name": "RabATt",
+  "version": "1.0.0",
+  "description": "Prices at BILLA, SPAR, HOFER and dm in Austria: search, compare, promotions, stores and stock.",
+  "long_description": "Search and compare products across BILLA, SPAR, HOFER and dm at once, with unit prices per kg or litre, diet filters and the current promotions, HOFER's promotions of the coming days, the leaflets, the nearest stores and whether they have a product in stock. Unofficial; uses the chains' own web shop and app APIs.",
+  "author": { "name": "Samxel", "url": "https://github.com/Samxel" },
+  "repository": { "type": "git", "url": "https://github.com/Samxel/rabatt-mcp" },
+  "homepage": "https://github.com/Samxel/rabatt-mcp",
+  "support": "https://github.com/Samxel/rabatt-mcp/issues",
+  "server": {
+    "type": "uv",
+    "entry_point": "main.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "main.py", "--stdio"],
+      "env": { "RABATT_NEAR": "${user_config.near}" }
+    }
+  },
+  "user_config": {
+    "near": {
+      "type": "string",
+      "title": "Your postcode or town",
+      "description": "Default place for finding stores and checking stock, e.g. 8020 or Graz. Optional.",
+      "required": false
+    }
+  },
+  "tools": [
+    { "name": "search_products", "description": "Search every chain at once, with unit prices" },
+    { "name": "browse_category", "description": "The products of one category at one chain" },
+    { "name": "list_categories", "description": "Category codes by name" },
+    { "name": "get_product", "description": "One product in full" },
+    { "name": "get_promotions", "description": "Current promotions, HOFER's coming ones and the leaflets" },
+    { "name": "find_stores", "description": "The nearest stores per chain" },
+    { "name": "check_availability", "description": "Whether stores near you have a product" }
+  ],
+  "keywords": ["billa", "spar", "hofer", "dm", "supermarkt", "preisvergleich", "aktionen", "österreich"],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "python": ">=3.10" }
+  }
+}

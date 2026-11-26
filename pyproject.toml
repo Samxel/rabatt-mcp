@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rabatt-mcp"
+version = "1.0.0"
+description = "MCP server for Austrian supermarket and drugstore prices: BILLA, SPAR, HOFER and dm products, promotions, stores and stock"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Samxel" }]
+keywords = ["mcp", "billa", "spar", "hofer", "dm", "supermarket", "austria", "claude"]
+dependencies = ["mcp>=2.3.0,<3", "httpx[http2]>=0.28.1"]
+
+[project.scripts]
+rabatt-mcp = "rabatt.server:main"
+
+[project.urls]
+Repository = "https://github.com/Samxel/rabatt-mcp"
+Issues = "https://github.com/Samxel/rabatt-mcp/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["rabatt"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [".github", "tests", "scripts", "manifest.json", ".mcpbignore"]
