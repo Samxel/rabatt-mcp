@@ -156,3 +156,22 @@ async def test_categories_match_their_own_name_grouped_by_chain(call):
     result = await call("list_categories", query="kaffee", chain="spar")
     assert list(result) == ["count", "spar"]
     assert all("kaffee" in row["path"].rsplit(" / ", 1)[-1].lower() for row in result["spar"])
+
+
+async def test_each_chain_says_where_its_next_page_starts(api, call):
+    hits = [billa_product(sku=f"00-{i}") for i in range(12)]
+    api.on("shop.billa.at", lambda url, params: billa_search(
+        *hits[params["page"] * params["pageSize"]:(params["page"] + 1) * params["pageSize"]], total=12))
+    first = (await call("search_products", query="milch", chains=["billa"], rows=5))["billa"]
+    assert (first["next_offset"], first["has_more"]) == (5, True)
+    last = (await call("search_products", query="milch", chains=["billa"], rows=5, offset=10))["billa"]
+    assert [h["id"] for h in last["hits"]] == ["00-10", "00-11"]
+    assert last["has_more"] is False and "next_offset" not in last
+
+
+async def test_a_sort_done_here_pages_within_its_pool(api, call):
+    all_chains(api, spar=spar_search(*(spar_item(pid=str(i), cents=100 + i) for i in range(3)), total=3))
+    first = (await call("search_products", query="milch", chains=["spar"], sort="price", rows=2))["spar"]
+    assert (first["next_offset"], first["has_more"]) == (2, True)
+    rest = (await call("search_products", query="milch", chains=["spar"], sort="price", rows=2, offset=2))["spar"]
+    assert [h["id"] for h in rest["hits"]] == ["2"] and rest["has_more"] is False

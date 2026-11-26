@@ -49,6 +49,9 @@ SPAR. A chain that cannot apply a filter is left out with a note rather than \
 shown unfiltered. Where a chain cannot sort or cap the price itself, it is done \
 here on its 60 most relevant hits.
 
+Paging is per chain: next_offset is where that chain's next page starts, \
+has_more whether anything is left.
+
 Places: near takes an Austrian postcode or town. Without it, the user's \
 default from the RABATT_NEAR setting is used, if set.
 
@@ -160,6 +163,13 @@ def _relevant(hits: list[dict], query: Optional[str]) -> list[dict]:
     return kept or hits
 
 
+def _paging(total: Optional[int], offset: int, returned: int, rows: int) -> dict:
+    """Where a chain's results stand, so paging stops on a signal instead of on
+    an empty page. Without a total, a full page means there may be more."""
+    more = offset + returned < total if total is not None else returned >= rows
+    return {"next_offset": offset + returned if more and returned else None, "has_more": bool(more and returned)}
+
+
 def _chains(chains: Optional[list[Chain]]) -> list[str]:
     return [c for c in CHAINS if not chains or c in chains]
 
@@ -190,7 +200,7 @@ async def _list(chain: str, query: Optional[str], *, category: Optional[str] = N
                   price_sort=sort == "price" and can["price_sort"])
     if not (local_price or local_sort):
         total, hits = await module.search(query, offset=offset, size=rows, **kwargs)
-        return {"total": total, "hits": hits}
+        return {"total": total, **_paging(total, offset, len(hits), rows), "hits": hits}
     total, pool = await module.search(query, offset=0, size=CLIENT_SIDE_POOL, **kwargs)
     if not pool:
         return {"total": total or 0, "hits": []}
@@ -201,7 +211,9 @@ async def _list(chain: str, query: Optional[str], *, category: Optional[str] = N
         pool = by_unit_price(pool)
     elif sort == "price":
         pool = sorted(pool, key=lambda h: (h.get("price") is None, h.get("price") or 0))
-    result: dict = {"hits": pool[offset:offset + rows]}
+    page = pool[offset:offset + rows]
+    # past the pool nothing more can be sorted here, whatever the chain's total
+    result: dict = {**_paging(len(pool), offset, len(page), rows), "hits": page}
     notes = []
     if (total or 0) > CLIENT_SIDE_POOL:
         result["total"] = total
@@ -236,8 +248,8 @@ async def search_products(
     """Search products by keyword at every chain (or the given ``chains``)
     at once, e.g. "hafermilch" or "milka". Put a brand in the query.
 
-    Returns one entry per chain: ``{total, hits}``, or a ``note`` when the
-    chain was left out or sorted here.
+    Returns one entry per chain: ``{total, next_offset, has_more, hits}``, or
+    a ``note`` when the chain was left out or sorted here.
 
     Args:
         query: Free-text search term, German works best.
@@ -468,12 +480,13 @@ async def get_promotions(
         found = await hofer.promotions([w["key"] for w in weeks], rows=rows, offset=offset)
         # every hit of a day starts on that day, so available_from would only repeat it
         return [{"date": w["date"], "themes": w["themes"], "total": total,
+                 **_paging(total, offset, len(hits), rows),
                  "hits": [{k: v for k, v in h.items() if k != "available_from"} for h in hits]}
                 for w, (total, hits) in zip(weeks, found)]
 
     async def on_sale(chain):
         total, hits = await MODULES[chain].search(None, on_sale=True, offset=offset, size=rows)
-        return {"total": total, "hits": hits}
+        return {"total": total, **_paging(total, offset, len(hits), rows), "hits": hits}
 
     jobs = {}
     if "hofer" in names:
