@@ -2,6 +2,8 @@
 built-in login and adds nothing the shop's lacks."""
 
 import asyncio
+import re
+import urllib.parse
 from datetime import date, timedelta
 from typing import Optional
 
@@ -22,6 +24,14 @@ CAN = {"max_price": True, "price_sort": True, "on_sale": True, "diets": set(DIET
 
 # more than 500 a page is a 400
 MAX_PAGE = 500
+
+
+def _path_term(query: str) -> str:
+    """The query as a URL path segment. BILLA takes the search term in the
+    path, so "%", "?" or "#" must be encoded or they end the path or break it,
+    and an encoded slash is a 400; a slash becomes a space, which the search
+    splits words on anyway ("1/2 liter" finds what "1 2 liter" does)."""
+    return urllib.parse.quote(re.sub(r"[/\\]+", " ", query).strip(), safe="")
 
 
 def _cents(value) -> Optional[float]:
@@ -57,7 +67,7 @@ async def search(query: Optional[str], *, category: Optional[str] = None, diet: 
     if category:
         url = f"{SHOP}/categories/{category}/products"
     elif query:
-        url = f"{SHOP}/products/search/{query}"
+        url = f"{SHOP}/products/search/{_path_term(query)}"
     else:
         url = f"{SHOP}/products"
     data = await http.get_json(NAME, url, params=params, ok=(404,))
@@ -147,6 +157,8 @@ def region(plz: Optional[str]) -> str:
     """The Publitas region slug of an Austrian postcode."""
     if plz and plz[:2] in ("67", "68", "69"):
         return "vorarlberg"
+    if plz and plz[:2] == "99":  # East Tyrol (Lienz) is Tyrol, not Carinthia
+        return "tirol"
     return {"1": "wien", "2": "niederoesterreich", "3": "niederoesterreich", "4": "oberoesterreich",
             "5": "salzburg", "6": "tirol", "7": "burgenland", "8": "steiermark",
             "9": "kaernten"}.get((plz or "1")[:1], "wien")
