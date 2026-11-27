@@ -142,13 +142,15 @@ nebeneinander laufen können. Mit pip oder uv installiert, machen der Befehl
 
 ## Tools
 
-Die Händler heißen `billa`, `spar`, `hofer` und `dm`. Tools mit `chains`
-fragen alle vier, wenn der Parameter fehlt. Die `id` eines Treffers gehört zu
-seinem Händler und ist das, was `get_product` und `check_availability`
-brauchen. `price` und `was_price` sind in EUR, `unit_price` gilt pro 1 `kg`,
-`l` oder `stk` (Stück). Geblättert wird pro Händler: `next_offset` sagt, wo
-dessen nächste Seite beginnt, `has_more`, ob noch etwas kommt. Ergebnisse kommen
-als kompaktes JSON, Felder ohne Wert fallen weg.
+Die Händler heißen `billa`, `spar`, `hofer` und `dm`. Tools mit `chains` fragen
+alle vier, wenn der Parameter fehlt. Die `id` eines Treffers gehört zu seinem
+Händler und ist das, was `get_product` und `check_availability` brauchen.
+`price` und `was_price` sind in EUR, `unit_price` gilt pro 1 `kg`, `l` oder
+`stk` (Stück). Geblättert wird pro Händler: `next_offset` sagt, wo dessen
+nächste Seite beginnt, `has_more`, ob noch etwas kommt. Treffer von BILLA und
+dm haben eine `url` zur Produktseite, und die Server-Anweisungen bitten die KI,
+jedes genannte Produkt zu verlinken; SPAR und HOFER liefern keine Produktlinks.
+Ergebnisse kommen als kompaktes JSON, Felder ohne Wert fallen weg.
 
 <details>
 <summary><code>search_products(query, ...)</code>: alle Händler auf einmal durchsuchen</summary>

@@ -46,7 +46,8 @@ def _hit(p: dict) -> dict:
     size, unit_price, unit = _size_and_unit((price.get("tileInfos") or [None])[0])
     return hit(id=str(p.get("dan")), name=p.get("title"), brand=p.get("brandName"), size=size,
                price=euros(((price.get("price") or {}).get("current") or {}).get("value")),
-               unit_price=unit_price, unit=unit)
+               unit_price=unit_price, unit=unit,
+               url=PRODUCT_URL.format(dan=p["dan"]) if p.get("dan") else None)
 
 
 async def search(query: Optional[str], *, category: Optional[str] = None, diet: Optional[str] = None,

@@ -138,13 +138,15 @@ the same as `python main.py`.
 
 ## Tools
 
-Every chain is named `billa`, `spar`, `hofer` or `dm`; tools that take
-`chains` ask all four when it is left out. A hit's `id` belongs to its chain
-and is what `get_product` and `check_availability` take. `price` and
-`was_price` are in EUR, `unit_price` is per 1 `kg`, `l` or `stk` (piece).
-Paging is per chain: `next_offset` is where that chain's next page starts,
-`has_more` whether anything is left. Results come as compact JSON, and fields
-without a value are left out.
+Every chain is named `billa`, `spar`, `hofer` or `dm`; tools that take `chains`
+ask all four when it is left out. A hit's `id` belongs to its chain and is what
+`get_product` and `check_availability` take. `price` and `was_price` are in
+EUR, `unit_price` is per 1 `kg`, `l` or `stk` (piece). Paging is per chain:
+`next_offset` is where that chain's next page starts, `has_more` whether
+anything is left. BILLA and dm hits carry a `url` to the product page, and the
+server instructions ask the AI to link every product it names; SPAR and HOFER
+give no product links. Results come as compact JSON, and fields without a value
+are left out.
 
 <details>
 <summary><code>search_products(query, ...)</code>: search every chain at once</summary>

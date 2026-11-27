@@ -24,12 +24,14 @@ async def test_every_chain_answers_in_one_shape(api, call):
     assert list(result) == ["billa", "spar", "hofer", "dm"]
     assert result["billa"]["hits"][0] == {"id": "00-746506", "name": "Clever Haltbar-Vollmilch 3.5%",
                                           "brand": "CLEVER", "size": "1 liter", "price": 0.94,
-                                          "unit_price": 0.94, "unit": "l"}
+                                          "unit_price": 0.94, "unit": "l",
+                                          "url": "https://shop.billa.at/produkte/clever-milch-00-746506"}
     assert result["spar"]["hits"][0]["price"] == 1.42
     # leading zeros of HOFER's 18-digit sku are dropped and added back on input
     assert result["hofer"]["hits"][0]["id"] == "778937"
     assert result["dm"]["hits"][0] == {"id": "1011240", "name": "Zahnpasta Kinder, 50 ml", "brand": "elmex",
-                                       "size": "50 ml", "price": 3.45, "unit_price": 69.0, "unit": "l"}
+                                       "size": "50 ml", "price": 3.45, "unit_price": 69.0, "unit": "l",
+                                       "url": "https://www.dm.at/p/d/1011240"}
 
 
 async def test_sale_hits_carry_the_old_price_and_flag(api, call):

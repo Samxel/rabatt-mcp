@@ -60,6 +60,9 @@ default from the RABATT_NEAR setting is used, if set.
 dm's search is slow to answer repeated calls (it rate-limits), so prefer one \
 broad dm search over several narrow ones. Fields without a value are left out \
 of results.
+
+BILLA and dm products carry a url to their product page: whenever you name one \
+to the user, give its link. SPAR and HOFER products have none.
 """
 
 # The tool list only changes with a new release, so clients on the 2026-07-28
@@ -329,7 +332,8 @@ async def list_categories(query: Optional[str] = None, *, chain: Optional[Chain]
 async def get_product(chain: Chain, product_id: str) -> dict:
     """Full detail of one product: price and unit price, description,
     ingredients, allergens, origin, nutrition (where the chain has them),
-    category and a picture. BILLA and dm add the product page ``url``.
+    category and a picture. BILLA and dm add the product page ``url``, as
+    their search hits do.
 
     Args:
         product_id: A hit's ``id`` from the same chain.
@@ -494,8 +498,8 @@ async def compare_basket(items: list[str], *, chains: Optional[list[Chain]] = No
                 continue
             total += quantity * hit["price"]
             picks.append({"item": query, "quantity": quantity if quantity > 1 else None,
-                          **{k: hit.get(k) for k in ("id", "name", "size", "price", "on_sale")},
-                          "others": [{k: o.get(k) for k in ("id", "name", "size", "price")} for o in others]
+                          **{k: hit.get(k) for k in ("id", "name", "size", "price", "on_sale", "url")},
+                          "others": [{k: o.get(k) for k in ("id", "name", "size", "price", "url")} for o in others]
                           or None})
         answers[chain] = {"total": round(total, 2), "found": len(picks), "missing": missing or None,
                           "items": picks}
@@ -506,7 +510,8 @@ async def compare_basket(items: list[str], *, chains: Optional[list[Chain]] = No
         if offers:
             chain, pick = min(offers, key=lambda cp: cp[1]["price"])
             mix_total += quantity * pick["price"]
-            mix.append({"item": query, "chain": chain, "name": pick["name"], "price": pick["price"]})
+            mix.append({"item": query, "chain": chain, "name": pick["name"], "price": pick["price"],
+                        "url": pick.get("url")})
     return {
         "chains": answers,
         "cheapest": min(complete, key=complete.get) if complete else None,

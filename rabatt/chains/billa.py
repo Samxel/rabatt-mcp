@@ -48,7 +48,8 @@ def _hit(p: dict) -> dict:
     size = " ".join(str(x) for x in (p.get("amount"), p.get("volumeLabelShort")) if x)
     return hit(id=p.get("sku"), name=p.get("name"), brand=(p.get("brand") or {}).get("name"),
                size=size or None, price=current, unit_price=unit_price, unit=unit,
-               was_price=_cents(price.get("crossed")), on_sale=bool(p.get("inPromotion")))
+               was_price=_cents(price.get("crossed")), on_sale=bool(p.get("inPromotion")),
+               url=PRODUCT_URL.format(slug=p["slug"]) if p.get("slug") else None)
 
 
 async def search(query: Optional[str], *, category: Optional[str] = None, diet: Optional[str] = None,
@@ -110,7 +111,6 @@ async def product(sku: str) -> dict:
         "storage": p.get("storageAndUsageStatements") or None,
         "nutrition": _nutrition(food),
         "image": (p.get("images") or [None])[0],
-        "url": PRODUCT_URL.format(slug=p["slug"]) if p.get("slug") else None,
     })
     return out
 
