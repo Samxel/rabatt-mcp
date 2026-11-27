@@ -25,4 +25,4 @@ Issues = "https://github.com/Samxel/rabatt-mcp/issues"
 packages = ["rabatt"]
 
 [tool.hatch.build.targets.sdist]
-exclude = [".github", "tests", "scripts", "manifest.json", ".mcpbignore"]
+exclude = [".github", "tests", "scripts"]
