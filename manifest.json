@@ -38,6 +38,12 @@
   ],
   "keywords": ["billa", "spar", "hofer", "dm", "supermarkt", "preisvergleich", "aktionen", "österreich"],
   "license": "MIT",
+  "privacy_policies": [
+    "https://www.billa.at/datenschutz",
+    "https://www.spar.at/service/datenschutz",
+    "https://www.hofer.at/ueber-hofer/datenschutzhinweis-impressum",
+    "https://www.dm.at/datenschutz-218900"
+  ],
   "compatibility": {
     "platforms": ["darwin", "win32", "linux"],
     "runtimes": { "python": ">=3.10" }
